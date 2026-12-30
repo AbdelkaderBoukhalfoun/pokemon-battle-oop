@@ -1,38 +1,97 @@
-# Pokemon Battle Arena (L2 OOP Console Edition)
+# Pokemon Battle Arena
+
+**Turn-by-Turn Console Game in Pure Java**
+> **Student:** Abdelkader Boukhalfoun &nbsp;|&nbsp; **Level:** L2 Computer Science (OOP — Chapter 2) &nbsp;|&nbsp; **Year:** 2026–2027
+
+**Quick Jump:**
+[Demo](#gameplay-demo) · [Overview](#what-is-this-project) · [Run](#how-to-run) · [Game Rules](#how-the-game-works) · [UML](#architecture--uml) · [OOP Concepts](#main-oop-concepts) · [UI](#terminal-ui) · [Testing](#testing--checks) · [Files](#project-files)
+
+---
+
+## Gameplay Demo
 
 ![Gameplay Demo](assets/gameplay_demo.gif)
 
-A turn-by-turn **console Pokemon Battle game** implemented in **pure Java** for a 2nd-year Computer Science (L2) Object-Oriented Programming individual graded project. Designed strictly within **Java Basics** and **Chapter 2 OOP** (Classes, Objects, Encapsulation, Constructors & Overloading, Composition, `static` Members, and Object Reference Passing) — with **zero inheritance, zero polymorphism, zero Java Collections, and zero external libraries**.
+---
+
+## What Is This Project?
+
+This is a **2-player turn-by-turn Pokemon battle game** that runs in the terminal using **only pure Java** (Java Basics + Chapter 2 OOP).
+
+- Two trainers each pick a fighter (from a ready-made list or a custom builder).
+- They take turns attacking or healing until one Pokemon is knocked out (KO) or the turn limit is reached.
+- The game displays live HP/Energy bars, type effects, critical hits, and match statistics at the end.
+
+### Project Scope & Rules
+
+| Allowed (Used) | Not Allowed (Zero Used) |
+| :--- | :--- |
+| Classes, Objects, `private` / `public`, `this` | Inheritance or polymorphism (`extends`, `implements`, `abstract`, `super`, `@Override`, `interface`) |
+| Constructors & constructor overloading (`this(...)`) | Collections (`ArrayList`, `HashMap`, `LinkedList`, `List`, `Map`) |
+| Composition (*has-a*) & `static` members | `enum`, lambdas, Streams, `Optional`, `record` |
+| `Scanner`, `args[]`, `Integer.parseInt()`, `String`, `Math`, basic arrays | External libraries or GUI (`Swing`, `JavaFX`, `AWT`) |
 
 ---
 
-## Key Features
+## How to Run
 
-- **Retro Arcade Terminal UI:** ANSI color-coded combat output, fixed-width Unicode double-line box borders (`╔═╗║╠╣╚╝`), dynamic HP/Energy progress bars (`Green > 50%`, `Yellow 25–50%`, `Red < 25%`), and compact ASCII art emblems for `Fire`, `Water`, and `Grass`.
-- **Ready-Made Roster & Custom Builder:** Choose from **6 balanced Pokemon** (2 Fire, 2 Water, 2 Grass) displayed side-by-side in a stats table, or pick option `7` to build a custom fighter using either balanced type defaults (2-arg overloaded constructor) or fully validated manual stats (6-arg constructor).
-- **Strategic Combat Engine:**
-  - `Normal Attack (+5 ENG)`: deals defense-mitigated damage and restores energy (clamped at `maxEnergy`).
-  - `Special Attack (-20 ENG)`: unleashes a signature move (`FLAME NOVA`, `HYDRO CANNON`, or `SOLAR STORM`) at `1.6x` attack power.
-  - `Use Potion (+35 HP)`: restores HP (clamped at `maxHp`) using trainer stock (`2` starting potions per trainer).
-  - **15% Critical Hit Chance** (`1.5x` multiplier) on every attack using `Math.random()`.
-- **Non-Wasted Turn Validation:** Re-prompts cleanly on invalid inputs, insufficient energy (`< 20 ENG`), full HP potion attempts, or depleted potion stock (`0` left).
-- **Immediate KO & Turn-Limit Resolution:** Checks `isKO()` immediately after Player 1's action so a knocked-out Pokemon never counter-attacks. If `maxTurns` is reached, the higher remaining HP wins (or a Draw is declared on a tie).
-- **Static Match Telemetry:** Tracks match-wide totals using `static` class counters (`Pokemon.getTotalAttacksLaunched()`, `Pokemon.getTotalCriticalHits()`, `Player.getTotalPotionsUsed()`).
-- **Robust CLI Handling:** Parses `maxTurns` from `args[0]` via `Integer.parseInt()` and prints a clear usage guide on missing, non-numeric, or non-positive values.
+Make sure Java (JDK 8+) is installed, then run these commands from the project folder:
+
+```bash
+# 1. Compile all 3 Java files into bin/
+javac -d bin src/*.java
+
+# 2. Start a 5-turn match
+java -cp bin Main 5
+```
+
+### Bad Input Protection (`args[0]`)
+
+The game checks the turn limit before starting and prints a clear help message instead of crashing:
+
+```bash
+java -cp bin Main       # Missing turn limit -> shows usage
+java -cp bin Main abc   # Not a number       -> shows usage
+java -cp bin Main 0     # Must be > 0        -> shows usage
+```
 
 ---
 
-## Type Effectiveness Chart
+## How the Game Works
 
-Matchups are evaluated inside `Pokemon.getTypeMultiplier(Pokemon target)` using `.equalsIgnoreCase()`:
+### 1. Actions Each Turn
+
+| Choice | Action | Effect |
+| :---: | :--- | :--- |
+| `1` | **Normal Attack** | Deals standard damage and gives **`+5 ENG`** (up to `maxEnergy`). |
+| `2` | **Special Attack** | Costs **`20 ENG`**, hits at **`1.6x` attack power** with a signature move (`FLAME NOVA`, `HYDRO CANNON`, `SOLAR STORM`). |
+| `3` | **Use Potion** | Heals **`+35 HP`** (up to `maxHp`). Each trainer starts with **`2` potions**. |
+
+> **No wasted turns:** If you pick Special Attack with less than `20 ENG`, or try to use a Potion when you have `0` left or full HP, the game warns you and lets you choose again.
+
+### 2. Type Chart (Rock–Paper–Scissors)
+
+Types are compared with `.equalsIgnoreCase()`, so `"fire"`, `"Fire"`, and `"FIRE"` all work:
 
 | Attacker \ Defender | Fire | Water | Grass |
 | :--- | :---: | :---: | :---: |
-| **Fire** | `1.0x` (Neutral) | `0.5x` (Not Very Effective) | `1.5x` (**Super Effective!**) |
-| **Water** | `1.5x` (**Super Effective!**) | `1.0x` (Neutral) | `0.5x` (Not Very Effective) |
-| **Grass** | `0.5x` (Not Very Effective) | `1.5x` (**Super Effective!**) | `1.0x` (Neutral) |
+| **Fire** | `1.0x` | `0.5x` (Weak) | `1.5x` (**Strong**) |
+| **Water** | `1.5x` (**Strong**) | `1.0x` | `0.5x` (Weak) |
+| **Grass** | `0.5x` (Weak) | `1.5x` (**Strong**) | `1.0x` |
 
-### Ready-Made Roster
+### 3. Damage Formula
+
+```text
+base   = max(1, (ATK * moveMult) - (DEF * 0.5))
+damage = max(1, round(base * typeMult * critMult))
+```
+
+- `moveMult`: `1.0` for Normal Attack, `1.6` for Special Attack.
+- `critMult`: `1.5` on a **15% critical hit chance** (`Math.random() < 0.15`), otherwise `1.0`.
+- Damage is always **at least `1`** (never zero or negative).
+- **KO check happens right after Player 1 moves**, so a knocked-out Pokemon never attacks back. If all turns finish, higher HP wins (or **Draw** if tied).
+
+### 4. Ready-Made Roster (Option `7` = Custom Pokemon)
 
 | # | Name | Type | HP | ATK | DEF | ENG |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -43,84 +102,135 @@ Matchups are evaluated inside `Pokemon.getTypeMultiplier(Pokemon target)` using 
 | 5 | Venusaur | Grass | 130 | 31 | 14 | 60 |
 | 6 | Sceptile | Grass | 110 | 37 | 9 | 60 |
 
+Picking **option `7`** lets you create your own Pokemon using either balanced type defaults or custom stats (`HP 50–300`, `ATK 10–80`, `DEF 0–50`, `ENG 20–100`).
+
 ---
 
-## Architecture & UML Class Diagram
+## Architecture & UML
 
-The project intentionally keeps the architecture focused and clean across **3 source files** in `src/` (default package):
+The project is split into **only 3 clean classes** inside `src/`:
 
-- **`Pokemon.java`** — Combatant class encapsulating stats, overloaded constructors (`this(...)` chaining), combat calculations, type multipliers, clamping helpers, and `static` attack/critical-hit counters.
-- **`Player.java`** — Trainer class demonstrating **Composition** (`Player` *has-a* `Pokemon`), potion inventory management, and a `static` potion-usage counter.
-- **`Main.java`** — Console entry point handling `args[0]` parsing, `Scanner` validation, parallel-array roster selection, the turn-by-turn game loop, retro arcade HUD rendering, and end-of-match telemetry.
+- **`Pokemon.java`** — Stores stats, handles attacks, type multipliers, critical hits, healing, and `static` attack/crit counters.
+- **`Player.java`** — Represents a trainer who **owns a `Pokemon`** (Composition), manages potions, and tracks total potions used (`static`).
+- **`Main.java`** — Reads `args[0]`, validates `Scanner` input, stores the roster in parallel arrays, runs the turn loop, and draws the terminal UI.
 
 ![UML Class Diagram](assets/uml_diagram.png)
 
-> **Static UI Preview:** See also [`assets/battle_hud.png`](assets/battle_hud.png) for a high-resolution snapshot of the mid-battle HUD, Super Effective Critical Hit, and Potion heal log.
+---
+
+## Main OOP Concepts
+
+Short code examples showing the exact Chapter 2 OOP concepts used in this project:
+
+### 1. Encapsulation (`private` fields + validating setter)
+All attributes are `private`. Methods keep HP safely between `0` and `maxHp` (`src/Pokemon.java`):
+
+```java
+public void setHp(int hp) {
+    if (hp < 0) {
+        this.hp = 0;
+    } else if (hp > this.maxHp) {
+        this.hp = this.maxHp;
+    } else {
+        this.hp = hp;
+    }
+}
+```
+
+### 2. Composition (*has-a* relationship)
+A `Player` *has a* `Pokemon` object instead of inheriting from it (`src/Player.java`):
+
+```java
+private String name;
+private Pokemon pokemon;
+private int potions;
+```
+
+### 3. Constructor Overloading & `this(...)` Chaining
+The 2-argument shortcut constructor calls the full 6-argument constructor on its very first line (`src/Pokemon.java`):
+
+```java
+public Pokemon(String name, String type) {
+    this(
+        name,
+        type,
+        defaultMaxHp(type),
+        defaultAttack(type),
+        defaultDefense(type),
+        DEFAULT_MAX_ENERGY
+    );
+}
+```
+
+### 4. `static` Counters (Class-Level Stats)
+Counters are shared across all objects and read using the class name at the end of the match (`src/Pokemon.java`, `src/Player.java`):
+
+```java
+private static int totalAttacksLaunched = 0;
+private static int totalCriticalHits = 0;
+private static int totalPotionsUsed = 0;
+
+// Read at match end:
+Pokemon.getTotalAttacksLaunched()
+Pokemon.getTotalCriticalHits()
+Player.getTotalPotionsUsed()
+```
+
+### 5. Passing Objects to Methods
+Passing `target` copies the object reference, so calling `target.takeDamage(damage)` updates the real defending Pokemon (`src/Pokemon.java`):
+
+```java
+public int normalAttack(Pokemon target) {
+    // ... compute damage ...
+    target.takeDamage(damage);
+    // ... restore +5 energy and update static counters ...
+    return damage;
+}
+```
+
+### 6. Clean `Scanner` & Array Basics (`src/Main.java`)
+- Calls `sc.nextLine()` right after `sc.nextInt()` so leftover newlines never skip prompts.
+- Stores the 6 ready-made Pokemon in parallel arrays (`ROSTER_NAMES[]`, `ROSTER_TYPES[]`, `ROSTER_HP[]`, `ROSTER_ATK[]`, `ROSTER_DEF[]`, `ROSTER_ENG[]`).
 
 ---
 
-## Compile & Run Commands
+## Terminal UI
 
-Ensure a JDK (Java 8+) is installed and available on your `PATH`. Run from the project root directory:
+![Battle HUD Snapshot](assets/battle_hud.png)
 
-```bash
-# Compile all 3 source files into bin/
-javac -d bin src/*.java
-
-# Launch a 5-turn match
-java -cp bin Main 5
-```
-
-### CLI Validation Examples
-
-```bash
-java -cp bin Main        # Prints error + usage (missing argument)
-java -cp bin Main abc    # Prints error + usage (non-numeric argument)
-java -cp bin Main 0      # Prints error + usage (must be > 0)
-```
+- **Color-coded output** using ANSI constants (`Fire` Red, `Water` Cyan, `Grass` Green, `Energy/Crit` Yellow).
+- **Dynamic HP bars** that change color live: **Green** (`> 50%`), **Yellow** (`25–50%`), **Red** (`< 25%`).
+- **Straight borders** — box padding counts only visible text length, so ANSI color codes never misalign the frame.
+- **ASCII type emblems** displayed when selecting a fighter and launching a Special Attack.
 
 ---
 
-## Project Structure
+## Testing & Checks
+
+| Check | Result |
+| :--- | :--- |
+| Compile with `javac -Xlint:all -d bin src/*.java` | **0 errors, 0 warnings** |
+| Forbidden Java features check (`src/*.java`) | **0 found** |
+| CLI validation (missing, `"abc"`, `0`, `-5`) | **Pass** — clear usage message, no crash |
+| Gameplay edge cases (full-HP potion, low energy, `0` potions, custom builder) | **Pass** — re-prompts without losing turn |
+| Mid-round KO, timeout winner & draw tie | **Pass** — KO Pokemon never counter-attacks |
+| Unicode box border alignment (`76` columns) | **0 misaligned lines** out of 333 checked |
+
+---
+
+## Project Files
 
 ```text
 pokemon-battle-oop/
 ├── src/
-│   ├── Pokemon.java
-│   ├── Player.java
-│   └── Main.java
-├── bin/
-│   ├── Pokemon.class
-│   ├── Player.class
-│   └── Main.class
+│   ├── Pokemon.java      # Combatant class
+│   ├── Player.java       # Trainer class (Composition)
+│   └── Main.java         # Game loop, roster & terminal UI
+├── bin/                  # Generated after running javac
 ├── assets/
-│   ├── uml_diagram.png
-│   ├── gameplay_demo.gif
-│   └── battle_hud.png
-├── README.md
-└── DEFENSE_QA.md
+│   ├── gameplay_demo.gif # Animated playthrough preview
+│   ├── battle_hud.png    # Mid-battle screenshot
+│   └── uml_diagram.png   # Chapter 2 UML diagram
+├── .gitignore
+└── README.md
 ```
-
----
-
-## Syllabus Alignment Table (L2 OOP — Chapter 2)
-
-| Syllabus Concept | Where Applied | Concrete Implementation |
-| :--- | :--- | :--- |
-| Primitives & Control Flow | All classes | `int`, `double`, `boolean`, `for`, `while`, `if/else`, `switch`, ternary `?:` |
-| Command-Line Arguments (`args[]`) | `Main.java` | Checks `args.length`, parses `args[0]` with `Integer.parseInt()` inside `try/catch` |
-| Keyboard Input (`Scanner`) | `Main.java` | Validated `readNonEmptyLine`, `readYesNo`, and `readIntInRange` with newline clearing |
-| Basic Arrays & Parallel Arrays | `Main.java` | `ROSTER_NAMES[]`, `ROSTER_TYPES[]`, `ROSTER_HP[]`, `ROSTER_ATK[]`, `ROSTER_DEF[]`, `ROSTER_ENG[]` |
-| `String` & `Math` API | `Pokemon.java`, `Main.java` | `.equalsIgnoreCase()`, `.trim()`, `.toUpperCase()`, `Math.random()`, `Math.round()`, `Math.min()`, `Math.abs()` |
-| Encapsulation (`private`/`public`) | `Pokemon.java`, `Player.java` | All attributes `private`; controlled access via public getters & validating setters |
-| `this` Reference | `Pokemon.java`, `Player.java` | Disambiguates shadowed fields in constructors, setters, and combat methods |
-| Constructor Overloading & Chaining | `Pokemon.java` | 2-arg `Pokemon(name, type)` chains to 6-arg constructor via `this(...)` on line 1 |
-| Composition (*has-a*) | `Player.java` | `private Pokemon pokemon;` links each trainer to their fighter object |
-| `static` Attributes & Methods | `Pokemon.java`, `Player.java` | `totalAttacksLaunched`, `totalCriticalHits`, `totalPotionsUsed`, read via `ClassName.get...()` |
-| Object Reference Parameter Passing | `Pokemon.java`, `Main.java` | `normalAttack(Pokemon target)` and `specialAttack(Pokemon target)` mutate target HP |
-
-### Strict Compliance Guarantee
-This codebase deliberately contains **zero** usage of:
-- Inheritance or polymorphism (`extends`, `implements`, `abstract`, `super`, `@Override`, `interface`)
-- Java Collections or modern functional features (`ArrayList`, `HashMap`, `LinkedList`, `List`, `Map`, `enum`, lambdas, Streams, `Optional`, `record`)
-- External libraries or GUI frameworks (`Swing`, `JavaFX`, `AWT`)
