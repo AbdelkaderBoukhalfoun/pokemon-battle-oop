@@ -97,8 +97,6 @@ pokemon-battle-oop/
 │   ├── uml_diagram.png
 │   ├── gameplay_demo.gif
 │   └── battle_hud.png
-├── presentation/
-│   └── Pokemon_Battle_Defense.pptx
 ├── README.md
 └── DEFENSE_QA.md
 ```
